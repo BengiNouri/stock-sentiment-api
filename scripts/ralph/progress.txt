@@ -77,6 +77,15 @@ Started: Wed Mar 18 16:46:51 RST 2026
   - Error handling wraps both the HTTP call and per-article parsing separately
 ---
 
+## 2026-03-18 - US-008
+- Created `Dockerfile` using `python:3.11-slim`, installs `requirements.txt`, copies `app/`, runs uvicorn on 0.0.0.0:8000
+- Created `requirements.txt` with: fastapi, uvicorn, httpx, pydantic, transformers, torch, vaderSentiment
+- Created `.env.example` documenting `NEWSAPI_KEY=your_key_here`
+- Files changed: Dockerfile, requirements.txt, .env.example
+- **Learnings for future iterations:**
+  - All stories complete — project is fully implemented
+---
+
 ## 2026-03-18 - US-007
 - Implemented `app/main.py` with FastAPI app using lifespan context for `SentimentAnalyzer` startup
 - `GET /sentiment?ticker=AAPL` validates ticker (1-10 alphanumeric), fetches articles, scores, aggregates
