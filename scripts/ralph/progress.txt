@@ -30,6 +30,17 @@ Started: Wed Mar 18 16:46:51 RST 2026
   - `xml.etree.ElementTree` is in stdlib; no extra deps needed
 ---
 
+## 2026-03-18 - US-004
+- Implemented `fetch_articles(ticker: str) -> list[Article]` in `app/fetcher.py`
+- Implemented `get_sources()` factory in `app/config.py` registering both `NewsAPISource` and `YahooFinanceRSSSource`
+- `fetch_articles` calls all sources concurrently with `asyncio.gather`, deduplicates by URL, sorts by `published_at` descending, caps at 10 articles
+- Individual source failures are caught and logged; remaining sources continue
+- Files changed: app/fetcher.py, app/config.py
+- **Learnings for future iterations:**
+  - `get_sources()` in config.py gracefully handles missing NEWSAPI_KEY by skipping NewsAPISource (catches ValueError)
+  - `asyncio.gather` returns results in source order, preserving predictability
+---
+
 ## 2026-03-18 - US-002
 - Implemented `NewsAPISource` class in `app/sources/newsapi.py` extending `NewsSource`
 - Uses `NEWSAPI_KEY` env var; raises `ValueError` at instantiation if missing
