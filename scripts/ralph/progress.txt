@@ -41,6 +41,20 @@ Started: Wed Mar 18 16:46:51 RST 2026
   - `asyncio.gather` returns results in source order, preserving predictability
 ---
 
+## 2026-03-18 - US-005
+- Implemented `ScoredArticle` Pydantic model extending `Article` with `sentiment`, `score`, `confidence` fields
+- Implemented `SentimentAnalyzer` class in `app/sentiment.py` loading FinBERT (`ProsusAI/finbert`) at instantiation
+- Falls back to VADER if FinBERT fails; logs warning on fallback
+- `score(article)` method dispatches to `_score_finbert` or `_score_vader`; returns neutral with 0.0 if both fail
+- FinBERT: score = +confidence (positive), -confidence (negative), 0.0 (neutral)
+- VADER: compound as score, abs(compound) as confidence, thresholds ±0.05 for label
+- Files changed: app/sentiment.py
+- **Learnings for future iterations:**
+  - `transformers.pipeline` has complex overloads — use `# pyright: ignore[reportCallIssue, reportArgumentType]` on the call line
+  - FinBERT returns lowercase labels: "positive", "negative", "neutral" with a "score" key for confidence
+  - VADER `polarity_scores` returns `{'neg', 'neu', 'pos', 'compound'}` — compound is the primary signal
+---
+
 ## 2026-03-18 - US-002
 - Implemented `NewsAPISource` class in `app/sources/newsapi.py` extending `NewsSource`
 - Uses `NEWSAPI_KEY` env var; raises `ValueError` at instantiation if missing
