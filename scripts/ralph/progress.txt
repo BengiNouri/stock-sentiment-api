@@ -76,3 +76,15 @@ Started: Wed Mar 18 16:46:51 RST 2026
   - `datetime.fromisoformat` with `.replace("Z", "+00:00")` handles NewsAPI's ISO 8601 timestamps
   - Error handling wraps both the HTTP call and per-article parsing separately
 ---
+
+## 2026-03-18 - US-007
+- Implemented `app/main.py` with FastAPI app using lifespan context for `SentimentAnalyzer` startup
+- `GET /sentiment?ticker=AAPL` validates ticker (1-10 alphanumeric), fetches articles, scores, aggregates
+- Returns HTTP 400 on invalid/missing ticker, HTTP 503 if no articles from any source
+- `GET /health` returns `{"status": "ok"}`
+- Files changed: app/main.py
+- **Learnings for future iterations:**
+  - FastAPI lifespan uses `asynccontextmanager` pattern for startup/shutdown
+  - `assert _analyzer is not None` satisfies pyright after the lifespan guard
+  - `fastapi` and `uvicorn` must be installed via pip before pyright can resolve them
+---
