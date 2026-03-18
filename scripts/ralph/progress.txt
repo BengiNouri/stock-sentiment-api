@@ -18,6 +18,18 @@ Started: Wed Mar 18 16:46:51 RST 2026
   - Python 3.13.5 is available on the system
 ---
 
+## 2026-03-18 - US-003
+- Implemented `YahooFinanceRSSSource` class in `app/sources/yahoo_rss.py` extending `NewsSource`
+- Fetches RSS feed from Yahoo Finance using `httpx.AsyncClient`
+- Parses XML using `xml.etree.ElementTree`; uses `email.utils.parsedate_to_datetime` for RFC 2822 pubDate parsing
+- Returns empty list on any fetch or parse error; logs errors
+- Files changed: app/sources/yahoo_rss.py
+- **Learnings for future iterations:**
+  - Yahoo Finance RSS uses RFC 2822 date format — use `email.utils.parsedate_to_datetime` (not `datetime.fromisoformat`)
+  - RSS XML structure: root > channel > item elements
+  - `xml.etree.ElementTree` is in stdlib; no extra deps needed
+---
+
 ## 2026-03-18 - US-002
 - Implemented `NewsAPISource` class in `app/sources/newsapi.py` extending `NewsSource`
 - Uses `NEWSAPI_KEY` env var; raises `ValueError` at instantiation if missing
