@@ -55,6 +55,17 @@ Started: Wed Mar 18 16:46:51 RST 2026
   - VADER `polarity_scores` returns `{'neg', 'neu', 'pos', 'compound'}` — compound is the primary signal
 ---
 
+## 2026-03-18 - US-006
+- Implemented `SentimentResult` Pydantic model with fields: `ticker`, `sentiment`, `score`, `confidence`, `low_data`, `article_count`, `headlines`
+- Implemented `aggregate(ticker, scored_articles)` function in `app/aggregator.py`
+- Weighted average score (weighted by confidence), mean confidence, and score-based label thresholds (±0.05)
+- `low_data=True` when fewer than 3 articles; `headlines` sorted by score descending
+- Files changed: app/aggregator.py
+- **Learnings for future iterations:**
+  - `aggregate()` takes `ticker` as first arg (not in PRD signature, but needed for `SentimentResult`)
+  - Guard against zero total_weight to avoid division by zero
+---
+
 ## 2026-03-18 - US-002
 - Implemented `NewsAPISource` class in `app/sources/newsapi.py` extending `NewsSource`
 - Uses `NEWSAPI_KEY` env var; raises `ValueError` at instantiation if missing
