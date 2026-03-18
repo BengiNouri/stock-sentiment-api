@@ -1,0 +1,19 @@
+## Codebase Patterns
+- This is a new greenfield FastAPI project - create all files from scratch
+- Use `pyright` for typechecking (installed via pip)
+- Add .gitignore early to exclude __pycache__ directories
+
+# Ralph Progress Log
+Started: Wed Mar 18 16:46:51 RST 2026
+---
+
+## 2026-03-18 - US-001
+- Implemented `Article` Pydantic model and `NewsSource` abstract base class in `app/sources/base.py`
+- Created directory structure: `app/`, `app/__init__.py`, `app/sources/`, `app/sources/__init__.py`, `app/sources/base.py`
+- Also added `.gitignore` to exclude `__pycache__` files
+- Files changed: app/__init__.py, app/sources/__init__.py, app/sources/base.py, .gitignore
+- **Learnings for future iterations:**
+  - Project is greenfield - all app files need to be created from scratch
+  - pyright is available via `pip install pyright` and passes with 0 errors
+  - Python 3.13.5 is available on the system
+---

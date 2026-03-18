@@ -1,0 +1,135 @@
+{
+  "project": "StockSentimentAPI",
+  "branchName": "ralph/stock-sentiment-api",
+  "description": "Stock Sentiment API - Backend FastAPI service that fetches news for a stock ticker and returns NLP-powered sentiment analysis",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Define NewsSource abstraction and Article model",
+      "description": "As a developer, I want a common interface for news sources so that new sources can be added without changing core logic.",
+      "acceptanceCriteria": [
+        "A `NewsSource` abstract base class is defined in `app/sources/base.py` with an async `fetch(ticker: str) -> list[Article]` method",
+        "`Article` is a Pydantic model with fields: `title: str`, `url: str`, `published_at: datetime`, `source_name: str`",
+        "File structure created: `app/`, `app/sources/`, `app/sources/__init__.py`, `app/sources/base.py`",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Implement NewsAPISource",
+      "description": "As the API, I want to fetch news from NewsAPI.org so that I have financial headlines for a given ticker.",
+      "acceptanceCriteria": [
+        "`NewsAPISource` class in `app/sources/newsapi.py` extends `NewsSource` and implements `fetch(ticker)`",
+        "Uses `NEWSAPI_KEY` environment variable for authentication (raises clear error if missing)",
+        "Makes async HTTP request using `httpx.AsyncClient` to NewsAPI.org `/v2/everything` endpoint with ticker as query",
+        "Returns a list of `Article` objects parsed from the response",
+        "Returns empty list (does not raise) if no articles found or on HTTP error; logs the error",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Implement YahooFinanceRSSSource",
+      "description": "As the API, I want to fetch news from Yahoo Finance RSS so that I have a no-auth news source for each ticker.",
+      "acceptanceCriteria": [
+        "`YahooFinanceRSSSource` class in `app/sources/yahoo_rss.py` extends `NewsSource` and implements `fetch(ticker)`",
+        "Fetches from `https://feeds.finance.yahoo.com/rss/2.0/headline?s={ticker}` using `httpx.AsyncClient`",
+        "Parses RSS/XML response and returns list of `Article` objects with correct `source_name='YahooFinanceRSS'`",
+        "Returns empty list (does not raise) on fetch or parse error; logs the error",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Implement parallel news fetching with deduplication and article cap",
+      "description": "As the API, I want to fetch articles from all sources in parallel and return a clean, capped list so that analysis is fast and consistent.",
+      "acceptanceCriteria": [
+        "`fetch_articles(ticker: str) -> list[Article]` function in `app/fetcher.py` calls all registered sources concurrently using `asyncio.gather`",
+        "Results from all sources are merged and deduplicated by `url`",
+        "After deduplication, articles are sorted by `published_at` descending",
+        "List is truncated to a maximum of 10 articles",
+        "Individual source failures are caught and logged; remaining sources continue",
+        "Registered sources list lives in `app/config.py` and includes both `NewsAPISource` and `YahooFinanceRSSSource`",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Implement sentiment scoring with FinBERT and VADER fallback",
+      "description": "As the API, I want to score each article's sentiment using a pre-trained NLP model so that I can produce a meaningful financial signal.",
+      "acceptanceCriteria": [
+        "`SentimentAnalyzer` class in `app/sentiment.py` loads FinBERT (`ProsusAI/finbert`) via HuggingFace `transformers` at instantiation",
+        "If FinBERT fails to load, falls back to `vaderSentiment` and logs a warning",
+        "`score(article: Article) -> ScoredArticle` method returns: `sentiment` ('positive'|'neutral'|'negative'), `score` (float -1.0 to 1.0), `confidence` (float 0.0 to 1.0)",
+        "`ScoredArticle` extends `Article` with `sentiment`, `score`, and `confidence` fields",
+        "Analyzer instance is created once at app startup (not per request) via FastAPI lifespan",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Implement sentiment aggregation logic",
+      "description": "As the API consumer, I want a single aggregated sentiment result for a ticker so that I don't need to compute it myself.",
+      "acceptanceCriteria": [
+        "`aggregate(scored_articles: list[ScoredArticle]) -> SentimentResult` function in `app/aggregator.py`",
+        "`SentimentResult` Pydantic model has: `ticker`, `sentiment`, `score`, `confidence`, `low_data`, `article_count`, `headlines`",
+        "Overall `score` is the weighted average of per-article scores",
+        "Overall `sentiment` label is derived from overall score: positive > 0.05, negative < -0.05, else neutral",
+        "Overall `confidence` is the mean confidence across all scored articles",
+        "`low_data` is `true` when fewer than 3 articles were analyzed",
+        "`headlines` list is sorted by `score` descending",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Expose GET /sentiment endpoint",
+      "description": "As a frontend dashboard, I want to call a single endpoint with a ticker and receive sentiment data so that I can display it to the user.",
+      "acceptanceCriteria": [
+        "`GET /sentiment?ticker=AAPL` returns HTTP 200 with a JSON body matching the `SentimentResult` schema",
+        "Ticker is validated: max 10 characters, alphanumeric only — returns HTTP 400 with error message if invalid or missing",
+        "Returns HTTP 503 if all news sources fail and no articles are returned",
+        "Endpoint wires together `fetch_articles`, `SentimentAnalyzer.score`, and `aggregate`",
+        "FastAPI app is defined in `app/main.py` with a `/health` route returning `{\"status\": \"ok\"}`",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Add Dockerfile and environment configuration",
+      "description": "As a developer, I want the service containerized so that it can be deployed consistently anywhere Docker runs.",
+      "acceptanceCriteria": [
+        "`Dockerfile` exists at project root using `python:3.11-slim` base image",
+        "Dockerfile installs dependencies from `requirements.txt`, copies app code, and runs `uvicorn app.main:app --host 0.0.0.0 --port 8000`",
+        "`.env.example` file exists with all required env vars documented: `NEWSAPI_KEY=your_key_here`",
+        "`requirements.txt` includes: `fastapi`, `uvicorn`, `httpx`, `pydantic`, `transformers`, `torch`, `vaderSentiment`",
+        "Container starts successfully with `docker build` and `docker run`",
+        "Typecheck passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
